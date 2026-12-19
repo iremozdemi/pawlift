@@ -3,27 +3,30 @@
     "pet_id": "PF-101",
     "name": "Kara",
     "days_waiting": 75,
-    "p_base": 0.12,
-    "p_treated": 0.34,
-    "routing_score": 0.062,
+    "photo_quality": 0.42,
+    "p_base": 0.116,
+    "p_treated": 0.576,
+    "routing_score": 0.112,
     "allocated_usd": 10
   },
   {
     "pet_id": "PF-103",
     "name": "Gölge",
     "days_waiting": 48,
-    "p_base": 0.18,
-    "p_treated": 0.36,
-    "routing_score": 0.048,
+    "photo_quality": 0.31,
+    "p_base": 0.341,
+    "p_treated": 0.556,
+    "routing_score": 0.056,
     "allocated_usd": 5
   },
   {
     "pet_id": "PF-104",
     "name": "Badem",
     "days_waiting": 12,
-    "p_base": 0.55,
-    "p_treated": 0.62,
-    "routing_score": 0.016,
+    "photo_quality": 0.88,
+    "p_base": 0.875,
+    "p_treated": 0.943,
+    "routing_score": 0.015,
     "allocated_usd": 5
   }
 ]
