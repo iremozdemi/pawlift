@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <title>PawLift — Impact Router</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    button { padding: 8px 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>PawLift — Görünmez Hayvanlar İçin Etki Yönlendirici</h1>
+  <label>Bütçe (USD): <input id="budget" type="number" value="20" min="5" step="5" /></label>
+  <button id="run">Dağıtımı Hesapla</button>
+  <div id="list" style="margin-top: 20px;"></div>
+
+  <script>
+    const FALLBACK_PETS = [
+      { pet_id: "PF-101", name: "Kara", days_waiting: 75, p_base: 0.12, p_treated: 0.34, routing_score: 0.062, allocated_usd: 10 },
+      { pet_id: "PF-103", name: "Gölge", days_waiting: 48, p_base: 0.18, p_treated: 0.36, routing_score: 0.048, allocated_usd: 5 },
+      { pet_id: "PF-104", name: "Badem", days_waiting: 12, p_base: 0.55, p_treated: 0.62, routing_score: 0.016, allocated_usd: 5 }
+    ];
+
+    async function loadPets() {
+      try {
+        const res = await fetch("./pets_index.json", { cache: "no-store" });
+        if (!res.ok) return FALLBACK_PETS;
+        return await res.json();
+      } catch {
+        return FALLBACK_PETS;
+      }
+    }
+
+    async function render() {
+      const budget = Number(document.getElementById("budget").value || 0);
+      const pets = await loadPets();
+      const sorted = [...pets].sort((a, b) => b.routing_score - a.routing_score);
+
+      let remaining = budget;
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+
+      for (const p of sorted) {
+        const give = Math.min(remaining, Math.max(0, Number(p.allocated_usd || 0)));
+        remaining -= give;
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `
+          <strong>${p.name}</strong> (${p.pet_id}) — ${p.days_waiting} gün bekliyor<br/>
+          Lift: ${(p.p_base * 100).toFixed(0)}% → ${(p.p_treated * 100).toFixed(0)}% |
+          Skor: ${Number(p.routing_score).toFixed(4)}<br/>
+          <strong>Önerilen Destek (Simüle): $${give.toFixed(0)}</strong>
+        `;
+        list.appendChild(div);
+      }
+    }
+
+    document.getElementById("run").addEventListener("click", render);
+    render();
+  </script>
+</body>
+</html>
