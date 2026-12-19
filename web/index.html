@@ -2,25 +2,40 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8" />
-  <title>PawLift — Impact Router</title>
+  <title>PawLift — Impact Router & Timeline</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 36px auto; padding: 0 16px; }
     .card { border: 1px solid #ddd; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
-    button { padding: 8px 14px; cursor: pointer; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #eef2ff; }
+    .warn { background: #fef3c7; }
+    .timeline { margin-top: 10px; padding-left: 18px; font-size: 14px; color: #333; }
+    button { padding: 6px 12px; cursor: pointer; margin-right: 6px; }
+    .note { font-size: 13px; color: #555; }
   </style>
 </head>
 <body>
   <h1>PawLift — Görünmez Hayvanlar İçin Etki Yönlendirici</h1>
-  <label>Bütçe (USD): <input id="budget" type="number" value="20" min="5" step="5" /></label>
-  <button id="run">Dağıtımı Hesapla</button>
+  <p class="note">Not: Bağış, fotoğraf iyileştirme ve arkadaş eşleşmesi bu demoda <strong>simüle</strong> edilir (0$ statik mod).</p>
+
+  <label>Bütçe (USD): <input id="budget" type="number" value="20" min="2" step="2" /></label>
+  <label style="margin-left:12px;">
+    <input id="friendOpt" type="checkbox" checked /> Arkadaş zinciri aktif (+2 gün simüle mama)
+  </label>
+  <label style="margin-left:12px;">
+    <input id="botSim" type="checkbox" /> Bot/spam trafiği simüle et
+  </label>
+  <button id="run" style="margin-left:10px;">Dağıtımı Hesapla</button>
+
   <div id="list" style="margin-top: 20px;"></div>
 
   <script>
     const FALLBACK_PETS = [
-      { pet_id: "PF-101", name: "Kara", days_waiting: 75, p_base: 0.12, p_treated: 0.34, routing_score: 0.062, allocated_usd: 10 },
-      { pet_id: "PF-103", name: "Gölge", days_waiting: 48, p_base: 0.18, p_treated: 0.36, routing_score: 0.048, allocated_usd: 5 },
-      { pet_id: "PF-104", name: "Badem", days_waiting: 12, p_base: 0.55, p_treated: 0.62, routing_score: 0.016, allocated_usd: 5 }
+      { pet_id: "PF-101", name: "Kara", days_waiting: 75, photo_quality: 0.42, p_base: 0.116, p_treated: 0.576, routing_score: 0.112, allocated_usd: 10 },
+      { pet_id: "PF-103", name: "Gölge", days_waiting: 48, photo_quality: 0.31, p_base: 0.341, p_treated: 0.556, routing_score: 0.056, allocated_usd: 5 },
+      { pet_id: "PF-104", name: "Badem", days_waiting: 12, photo_quality: 0.88, p_base: 0.875, p_treated: 0.943, routing_score: 0.015, allocated_usd: 5 }
     ];
+
+    const state = { boosted2Usd: {} };
 
     async function loadPets() {
       try {
@@ -32,8 +47,16 @@
       }
     }
 
+    function trustFactor(isBot) {
+      return isBot ? 0.0 : 1.0;
+    }
+
     async function render() {
       const budget = Number(document.getElementById("budget").value || 0);
+      const friendActive = document.getElementById("friendOpt").checked;
+      const isBot = document.getElementById("botSim").checked;
+      const trust = trustFactor(isBot);
+
       const pets = await loadPets();
       const sorted = [...pets].sort((a, b) => b.routing_score - a.routing_score);
 
@@ -44,17 +67,40 @@
       for (const p of sorted) {
         const give = Math.min(remaining, Math.max(0, Number(p.allocated_usd || 0)));
         remaining -= give;
+
+        const clicks = Number(state.boosted2Usd[p.pet_id] || 0);
+        const photoNeedsFix = Number(p.photo_quality) < 0.5;
+        const friendBonus = (friendActive && clicks > 0 && trust > 0) ? 2 : 0;
+        const mealDays = ((clicks * 2 * 0.4) + friendBonus) * trust;
+
         const div = document.createElement("div");
         div.className = "card";
         div.innerHTML = `
-          <strong>${p.name}</strong> (${p.pet_id}) — ${p.days_waiting} gün bekliyor<br/>
-          Lift: ${(p.p_base * 100).toFixed(0)}% → ${(p.p_treated * 100).toFixed(0)}% |
-          Skor: ${Number(p.routing_score).toFixed(4)}<br/>
-          <strong>Önerilen Destek (Simüle): $${give.toFixed(0)}</strong>
+          <strong>${p.name}</strong> (${p.pet_id}) — ${p.days_waiting} gün bekliyor
+          <span class="badge ${photoNeedsFix ? "warn" : ""}">
+            Fotoğraf kalitesi: ${(p.photo_quality * 100).toFixed(0)}% ${photoNeedsFix ? "(İyileştirme önerilir)" : "(İyi)"}
+          </span><br/>
+          Lift: ${(p.p_base * 100).toFixed(1)}% → ${(p.p_treated * 100).toFixed(1)}% |
+          Skor: ${Number(p.routing_score).toFixed(3)} |
+          Bütçe payı: <strong>$${give.toFixed(0)}</strong><br/>
+          <div style="margin-top:8px;">
+            <button onclick="addTwoUsd('${p.pet_id}')">+2$ Simüle Bağış (${clicks}x)</button>
+            <span class="note">Güven çarpanı: ${trust.toFixed(2)} | Tahmini mama etkisi: ${mealDays.toFixed(1)} gün</span>
+          </div>
+          <ul class="timeline">
+            <li>Gün 0: Barınakta bekleme (${p.days_waiting}. gün) — görünürlük önceliği hesaplandı.</li>
+            <li>Gün 1: ${photoNeedsFix ? "İstemci-içi kontrast/keskinlik iyileştirmesi önerildi." : "Mevcut fotoğraf kalitesi yeterli."}</li>
+            <li>Gün 2+: ${clicks > 0 ? (trust > 0 ? `${clicks * 2}$ simüle destek + ${friendBonus} gün arkadaş eşleşmesi işlendi.` : "Bot/spam simülasyonu nedeniyle zincir askıya alındı.") : "Henüz 2$ simüle destek eklenmedi."}</li>
+          </ul>
         `;
         list.appendChild(div);
       }
     }
+
+    window.addTwoUsd = function(petId) {
+      state.boosted2Usd[petId] = (state.boosted2Usd[petId] || 0) + 1;
+      render();
+    };
 
     document.getElementById("run").addEventListener("click", render);
     render();
