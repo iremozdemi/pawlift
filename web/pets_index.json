@@ -1,32 +1,44 @@
 [
   {
-    "pet_id": "PF-101",
-    "name": "Kara",
-    "days_waiting": 75,
-    "photo_quality": 0.42,
-    "p_base": 0.116,
-    "p_treated": 0.576,
-    "routing_score": 0.112,
-    "allocated_usd": 10
+    "pet_id": "4e3c8816d95b083b870c6747a26fcb58",
+    "name": "Pet-1",
+    "days_waiting": 88,
+    "photo_quality": 0.1,
+    "p_base": 0.02,
+    "p_treated": 0.44,
+    "routing_score": 0.054,
+    "allocated_usd": 10,
+    "source_meta": {
+      "base_signal": "petfinder-pawpularity-score",
+      "lift_mode": "simulated_proxy"
+    }
   },
   {
-    "pet_id": "PF-103",
-    "name": "Gölge",
-    "days_waiting": 48,
-    "photo_quality": 0.31,
-    "p_base": 0.341,
-    "p_treated": 0.556,
-    "routing_score": 0.056,
-    "allocated_usd": 5
+    "pet_id": "c3cb985fbc378139d781f278066db3f5",
+    "name": "Pet-2",
+    "days_waiting": 83,
+    "photo_quality": 0.1,
+    "p_base": 0.08,
+    "p_treated": 0.487,
+    "routing_score": 0.052,
+    "allocated_usd": 5,
+    "source_meta": {
+      "base_signal": "petfinder-pawpularity-score",
+      "lift_mode": "simulated_proxy"
+    }
   },
   {
-    "pet_id": "PF-104",
-    "name": "Badem",
-    "days_waiting": 12,
-    "photo_quality": 0.88,
-    "p_base": 0.875,
-    "p_treated": 0.943,
-    "routing_score": 0.015,
-    "allocated_usd": 5
+    "pet_id": "4d89a39343bd07cacf7625c903d7783a",
+    "name": "Pet-3",
+    "days_waiting": 82,
+    "photo_quality": 0.1,
+    "p_base": 0.09,
+    "p_treated": 0.495,
+    "routing_score": 0.052,
+    "allocated_usd": 5,
+    "source_meta": {
+      "base_signal": "petfinder-pawpularity-score",
+      "lift_mode": "simulated_proxy"
+    }
   }
 ]
