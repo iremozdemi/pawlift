@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <title>PawLift — Impact Router & Timeline</title>
@@ -11,28 +11,31 @@
     .timeline { margin-top: 10px; padding-left: 18px; font-size: 14px; color: #333; }
     button { padding: 6px 12px; cursor: pointer; margin-right: 6px; }
     .note { font-size: 13px; color: #555; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   </style>
 </head>
 <body>
-  <h1>PawLift — Görünmez Hayvanlar İçin Etki Yönlendirici</h1>
-  <p class="note">Not: Bağış, fotoğraf iyileştirme ve arkadaş eşleşmesi bu demoda <strong>simüle</strong> edilir (0$ statik mod).</p>
+  <h1>PawLift — Impact Router for Overlooked Pets</h1>
+  <p class="note">Note: Donations, photo enhancements, and friend matching are <strong>simulated</strong> in this demo ($0 static mode). Base signals come from <code>petfinder-pawpularity-score</code>.</p>
 
-  <label>Bütçe (USD): <input id="budget" type="number" value="20" min="2" step="2" /></label>
-  <label style="margin-left:12px;">
-    <input id="friendOpt" type="checkbox" checked /> Arkadaş zinciri aktif (+2 gün simüle mama)
-  </label>
-  <label style="margin-left:12px;">
-    <input id="botSim" type="checkbox" /> Bot/spam trafiği simüle et
-  </label>
-  <button id="run" style="margin-left:10px;">Dağıtımı Hesapla</button>
+  <div class="controls">
+    <label>Budget (USD): <input id="budget" type="number" value="20" min="2" step="2" /></label>
+    <label>
+      <input id="friendOpt" type="checkbox" checked /> Friend chain active (+2 simulated meal days)
+    </label>
+    <label>
+      <input id="botSim" type="checkbox" /> Simulate bot/spam traffic
+    </label>
+    <button id="run">Calculate Allocation</button>
+  </div>
 
   <div id="list" style="margin-top: 20px;"></div>
 
   <script>
     const FALLBACK_PETS = [
-      { pet_id: "PF-101", name: "Kara", days_waiting: 75, photo_quality: 0.42, p_base: 0.116, p_treated: 0.576, routing_score: 0.112, allocated_usd: 10 },
-      { pet_id: "PF-103", name: "Gölge", days_waiting: 48, photo_quality: 0.31, p_base: 0.341, p_treated: 0.556, routing_score: 0.056, allocated_usd: 5 },
-      { pet_id: "PF-104", name: "Badem", days_waiting: 12, photo_quality: 0.88, p_base: 0.875, p_treated: 0.943, routing_score: 0.015, allocated_usd: 5 }
+      { pet_id: "4e3c8816d95b083b870c6747a26fcb58", name: "Pet-1", days_waiting: 88, photo_quality: 0.1, p_base: 0.02, p_treated: 0.44, routing_score: 0.054, allocated_usd: 10 },
+      { pet_id: "c3cb985fbc378139d781f278066db3f5", name: "Pet-2", days_waiting: 83, photo_quality: 0.1, p_base: 0.08, p_treated: 0.487, routing_score: 0.052, allocated_usd: 5 },
+      { pet_id: "4d89a39343bd07cacf7625c903d7783a", name: "Pet-3", days_waiting: 82, photo_quality: 0.1, p_base: 0.09, p_treated: 0.495, routing_score: 0.052, allocated_usd: 5 }
     ];
 
     const state = { boosted2Usd: {} };
@@ -41,7 +44,8 @@
       try {
         const res = await fetch("./pets_index.json", { cache: "no-store" });
         if (!res.ok) return FALLBACK_PETS;
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) && data.length ? data : FALLBACK_PETS;
       } catch {
         return FALLBACK_PETS;
       }
@@ -73,24 +77,30 @@
         const friendBonus = (friendActive && clicks > 0 && trust > 0) ? 2 : 0;
         const mealDays = ((clicks * 2 * 0.4) + friendBonus) * trust;
 
+        const day2Text = clicks > 0
+          ? (trust > 0
+            ? `$${clicks * 2} simulated support + ${friendBonus} friend-match days recorded.`
+            : "Chain paused due to bot/spam simulation.")
+          : "No $2 simulated support added yet.";
+
         const div = document.createElement("div");
         div.className = "card";
         div.innerHTML = `
-          <strong>${p.name}</strong> (${p.pet_id}) — ${p.days_waiting} gün bekliyor
+          <strong>${p.name}</strong> (${p.pet_id}) — waiting ${p.days_waiting} days
           <span class="badge ${photoNeedsFix ? "warn" : ""}">
-            Fotoğraf kalitesi: ${(p.photo_quality * 100).toFixed(0)}% ${photoNeedsFix ? "(İyileştirme önerilir)" : "(İyi)"}
+            Photo quality: ${(Number(p.photo_quality) * 100).toFixed(0)}% ${photoNeedsFix ? "(Enhancement recommended)" : "(Good)"}
           </span><br/>
-          Lift: ${(p.p_base * 100).toFixed(1)}% → ${(p.p_treated * 100).toFixed(1)}% |
-          Skor: ${Number(p.routing_score).toFixed(3)} |
-          Bütçe payı: <strong>$${give.toFixed(0)}</strong><br/>
+          Lift: ${(Number(p.p_base) * 100).toFixed(1)}% → ${(Number(p.p_treated) * 100).toFixed(1)}% |
+          Score: ${Number(p.routing_score).toFixed(3)} |
+          Budget share: <strong>$${give.toFixed(0)}</strong><br/>
           <div style="margin-top:8px;">
-            <button onclick="addTwoUsd('${p.pet_id}')">+2$ Simüle Bağış (${clicks}x)</button>
-            <span class="note">Güven çarpanı: ${trust.toFixed(2)} | Tahmini mama etkisi: ${mealDays.toFixed(1)} gün</span>
+            <button onclick="addTwoUsd('${p.pet_id}')">+$2 Simulated Donation (${clicks}x)</button>
+            <span class="note">Trust multiplier: ${trust.toFixed(2)} | Est. meal impact: ${mealDays.toFixed(1)} days</span>
           </div>
           <ul class="timeline">
-            <li>Gün 0: Barınakta bekleme (${p.days_waiting}. gün) — görünürlük önceliği hesaplandı.</li>
-            <li>Gün 1: ${photoNeedsFix ? "İstemci-içi kontrast/keskinlik iyileştirmesi önerildi." : "Mevcut fotoğraf kalitesi yeterli."}</li>
-            <li>Gün 2+: ${clicks > 0 ? (trust > 0 ? `${clicks * 2}$ simüle destek + ${friendBonus} gün arkadaş eşleşmesi işlendi.` : "Bot/spam simülasyonu nedeniyle zincir askıya alındı.") : "Henüz 2$ simüle destek eklenmedi."}</li>
+            <li>Day 0: Shelter wait (day ${p.days_waiting}) — visibility priority computed.</li>
+            <li>Day 1: ${photoNeedsFix ? "Client-side contrast/sharpness enhancement suggested." : "Current photo quality is sufficient."}</li>
+            <li>Day 2+: ${day2Text}</li>
           </ul>
         `;
         list.appendChild(div);
